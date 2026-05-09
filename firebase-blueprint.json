@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A player in the Kid Market World.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "avatar": { "type": "string" },
+        "level": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "inventory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "string" },
+              "quantity": { "type": "integer" }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "level", "coins", "inventory"]
+    },
+    "Item": {
+      "title": "Item",
+      "description": "An item that can be traded.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string" },
+        "name": { "type": "string" },
+        "basePrice": { "type": "integer" },
+        "rarity": { "type": "string", "enum": ["Common", "Uncommon", "Rare", "Epic", "Legendary"] },
+        "category": { "type": "string" }
+      },
+      "required": ["itemId", "name", "basePrice", "rarity"]
+    },
+    "MarketItem": {
+      "title": "Market Item",
+      "description": "Real-time price and state of an item in the market.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string" },
+        "name": { "type": "string" },
+        "currentPrice": { "type": "integer" },
+        "demandLevel": { "type": "integer" },
+        "supplyLevel": { "type": "integer" },
+        "priceTrend": { "type": "string", "enum": ["up", "down", "stable"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["itemId", "currentPrice", "demandLevel", "supplyLevel"]
+    },
+    "Trade": {
+      "title": "Trade",
+      "description": "A trade proposal between two players.",
+      "type": "object",
+      "properties": {
+        "tradeId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "receiverName": { "type": "string" },
+        "offeredItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "string" },
+              "quantity": { "type": "integer" }
+            }
+          }
+        },
+        "offeredCoins": { "type": "integer" },
+        "requestedItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "string" },
+              "quantity": { "type": "integer" }
+            }
+          }
+        },
+        "requestedCoins": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "receiverId", "status", "createdAt"]
+    },
+    "WorldEvent": {
+      "title": "World Event",
+      "description": "An event that affects the overall economy.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["boom", "shortage", "festival", "discovery", "disaster"] },
+        "affectedItems": { "type": "array", "items": { "type": "string" } },
+        "priceModifier": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "type", "timestamp"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Player profiles."
+    },
+    "items/{itemId}": {
+      "schema": "Item",
+      "description": "Static item definitions."
+    },
+    "market/{itemId}": {
+      "schema": "MarketItem",
+      "description": "Live market dynamics."
+    },
+    "trades/{tradeId}": {
+      "schema": "Trade",
+      "description": "Trade offers between players."
+    },
+    "events/{eventId}": {
+      "schema": "WorldEvent",
+      "description": "History of world events."
+    },
+    "world_state/current": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "lastEventId": { "type": "string" },
+          "nextEventTime": { "type": "string", "format": "date-time" },
+          "worldMood": { "type": "string" }
+        }
+      },
+      "description": "Global world status."
+    }
+  }
+}

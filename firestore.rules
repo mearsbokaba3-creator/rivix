@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    // Phase 4: Validation Blueprints
+    function isValidUser(data) {
+      return data.keys().hasAll(['userId', 'name', 'avatar', 'level', 'coins', 'inventory', 'createdAt', 'updatedAt']) &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() <= 50 &&
+             data.avatar is string &&
+             data.level is int && data.level >= 1 &&
+             data.coins is int && data.coins >= 0 &&
+             data.inventory is list && data.inventory.size() <= 100;
+    }
+
+    function isValidTrade(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'receiverId', 'receiverName', 'offeredItems', 'offeredCoins', 'requestedItems', 'requestedCoins', 'status', 'createdAt']) &&
+             data.senderId == request.auth.uid &&
+             data.senderName is string &&
+             data.receiverId is string &&
+             data.receiverName is string &&
+             data.offeredItems is list &&
+             data.offeredCoins is int &&
+             data.requestedItems is list &&
+             data.requestedCoins is int &&
+             data.status == 'pending' &&
+             data.createdAt == request.time;
+    }
+
+    // 1. Users Collection
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn(); // For trading discovery, we allow listing (could be narrowed)
+      
+      allow create: if isOwner(userId) && 
+                       isValidUser(incoming()) && 
+                       incoming().createdAt == request.time &&
+                       incoming().updatedAt == request.time;
+      
+      allow update: if isOwner(userId) && 
+                       isValidUser(incoming()) && 
+                       incoming().updatedAt == request.time &&
+                       incoming().createdAt == existing().createdAt && (
+        // Action: Update Profile (name, avatar)
+        (incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'updatedAt'])) ||
+        // Action: Transaction (coins, inventory)
+        (incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'inventory', 'updatedAt']))
+      );
+    }
+
+    // 2. Items Collection (System items)
+    match /items/{itemId} {
+      allow read: if isSignedIn();
+      allow write: if false; // System only
+    }
+
+    // 3. Market Collection
+    match /market/{itemId} {
+      allow read: if isSignedIn();
+      allow write: if false; // System managed (in real prod, you'd use a Cloud Function or Admin key)
+    }
+
+    // 4. Trades Collection
+    match /trades/{tradeId} {
+      allow read: if isSignedIn() && (isOwner(existing().senderId) || isOwner(existing().receiverId));
+      allow list: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      
+      allow create: if isSignedIn() && isValidTrade(incoming());
+      
+      allow update: if isSignedIn() && (
+        // Receiver can Accept or Reject
+        (isOwner(existing().receiverId) && 
+         existing().status == 'pending' &&
+         incoming().status in ['accepted', 'rejected'] &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['status'])) ||
+        // Sender can Cancel
+        (isOwner(existing().senderId) &&
+         existing().status == 'pending' &&
+         incoming().status == 'cancelled' &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['status']))
+      );
+    }
+
+    // 5. Events Collection
+    match /events/{eventId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Server-side only
+    }
+
+    // 6. Global World State
+    match /world_state/{id} {
+      allow read: if isSignedIn();
+      allow write: if false; // Server-side only
+    }
+  }
+}
