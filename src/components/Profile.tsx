@@ -1,9 +1,24 @@
 import React, { useState } from 'react';
 import { useGame } from '../context/GameContext';
-import { AVATARS } from '../constants';
-import { User, LogOut, Award, Edit2, Shield, Heart, ShieldCheck } from 'lucide-react';
+import { ACHIEVEMENTS, AVATARS } from '../constants';
+import { User, LogOut, Award, Edit2, Shield, Heart, ShieldCheck, HelpCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, x: -20 },
+  show: { opacity: 1, x: 0 }
+};
 
 export const Profile: React.FC = () => {
   const { currentUser, updateUser, signOut } = useGame();
@@ -18,16 +33,27 @@ export const Profile: React.FC = () => {
 
   return (
     <div className="space-y-10 pb-12">
-      <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 bg-white p-10 rounded-[3rem] border-8 border-slate-100 neo-shadow">
+      <motion.header 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 bg-white p-10 rounded-[3rem] border-8 border-slate-100 neo-shadow"
+      >
         <div className="flex items-center gap-8">
           <div className="relative group">
-            <div className="w-28 h-28 rounded-[2.5rem] bg-indigo-500 flex items-center justify-center text-6xl shadow-[6px_6px_0px_0px_#312E81] border-4 border-white">
+            <motion.div 
+              whileHover={{ scale: 1.05, rotate: 5 }}
+              className="w-28 h-28 rounded-[2.5rem] bg-indigo-500 flex items-center justify-center text-6xl shadow-[6px_6px_0px_0px_#312E81] border-4 border-white"
+            >
               {currentUser?.avatar}
-            </div>
+            </motion.div>
             {isEditing && (
-              <div className="absolute -bottom-2 -right-2 bg-white p-3 rounded-2xl shadow-lg border-4 border-slate-100 cursor-pointer hover:scale-110 transition-transform">
+              <motion.div 
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                className="absolute -bottom-2 -right-2 bg-white p-3 rounded-2xl shadow-lg border-4 border-slate-100 cursor-pointer hover:scale-110 transition-transform"
+              >
                 <Edit2 size={20} className="text-indigo-500" strokeWidth={3} />
-              </div>
+              </motion.div>
             )}
           </div>
           <div>
@@ -66,7 +92,7 @@ export const Profile: React.FC = () => {
             </div>
           )}
         </div>
-      </header>
+      </motion.header>
 
       <AnimatePresence>
         {isEditing && (
@@ -89,7 +115,9 @@ export const Profile: React.FC = () => {
               <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Select Interface Avatar</h3>
               <div className="flex flex-wrap gap-4">
                 {AVATARS.map((avatar) => (
-                  <button
+                  <motion.button
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
                     key={avatar}
                     onClick={() => setAvatarInput(avatar)}
                     className={cn(
@@ -100,7 +128,7 @@ export const Profile: React.FC = () => {
                     )}
                   >
                     {avatar}
-                  </button>
+                  </motion.button>
                 ))}
               </div>
             </div>
@@ -110,7 +138,12 @@ export const Profile: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* Achievements */}
-        <section className="bg-white rounded-[3rem] p-10 border-4 border-slate-200 neo-shadow space-y-8">
+        <motion.section 
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="bg-white rounded-[3rem] p-10 border-4 border-slate-200 neo-shadow space-y-8"
+        >
           <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight flex items-center gap-3">
             <div className="p-2 bg-amber-100 rounded-xl text-amber-500 border-2 border-amber-200">
               <Award size={24} strokeWidth={3} />
@@ -118,22 +151,32 @@ export const Profile: React.FC = () => {
             Protocol Medals
           </h3>
           <div className="space-y-4">
-            {[
-              { label: 'First Exchange', desc: 'Node-to-node transaction complete.', icon: '🤝', done: true },
-              { label: 'Market Architect', desc: 'Reached coin volume threshold.', icon: '📈', done: false },
-              { label: 'Legendary Find', desc: 'Rare signal detected in market.', icon: '✨', done: false },
-            ].map((ach, idx) => (
-              <div key={idx} className={cn("flex items-center gap-6 p-6 rounded-[2rem] border-4 transition-all", ach.done ? "bg-emerald-50 border-emerald-100 opacity-100" : "bg-slate-50 border-slate-100 opacity-40")}>
-                <div className="text-3xl">{ach.icon}</div>
-                <div className="flex-1">
-                  <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight">{ach.label}</h4>
-                  <p className="text-[10px] font-bold text-slate-400 mt-1">{ach.desc}</p>
-                </div>
-                {ach.done && <ShieldCheck size={20} className="text-emerald-500" strokeWidth={3} />}
-              </div>
-            ))}
+            {ACHIEVEMENTS.map((ach) => {
+              const isUnlocked = currentUser?.achievements?.some(a => a.achievementId === ach.id);
+              return (
+                <motion.div 
+                  variants={itemVariants}
+                  whileHover={{ scale: 1.02 }}
+                  key={ach.id} 
+                  className={cn(
+                    "flex items-center gap-6 p-6 rounded-[2rem] border-4 transition-all", 
+                    isUnlocked ? "bg-emerald-50 border-emerald-100 opacity-100" : "bg-slate-50 border-slate-100 opacity-40 shadow-inner"
+                  )}
+                >
+                  <div className="text-3xl grayscale-[0.5] group-hover:grayscale-0 transition-all">{ach.icon}</div>
+                  <div className="flex-1">
+                    <h4 className="text-sm font-black text-slate-900 uppercase tracking-tight">{ach.title}</h4>
+                    <p className="text-[10px] font-bold text-slate-400 mt-1">{ach.description}</p>
+                    <div className="mt-2 text-[8px] font-black uppercase text-indigo-500 tracking-wider">
+                       Goal: {ach.criteria}
+                    </div>
+                  </div>
+                  {isUnlocked && <ShieldCheck size={20} className="text-emerald-500" strokeWidth={3} />}
+                </motion.div>
+              );
+            })}
           </div>
-        </section>
+        </motion.section>
 
         {/* Security & Account */}
         <section className="bg-slate-900 text-white rounded-[3rem] p-10 neo-shadow space-y-10 flex flex-col border-4 border-slate-800">
@@ -158,13 +201,22 @@ export const Profile: React.FC = () => {
                </p>
             </div>
           </div>
-          <button 
-            onClick={signOut}
-            className="w-full flex items-center justify-center gap-3 px-8 py-5 mt-6 bg-slate-800 hover:bg-rose-600 text-slate-500 hover:text-white rounded-[2rem] font-black uppercase tracking-[0.2em] transition-all border-4 border-slate-700 text-xs"
-          >
-            <LogOut size={20} strokeWidth={3} />
-            Halt Simulation
-          </button>
+          <div className="space-y-4">
+            <button 
+              onClick={() => updateUser({ hasSeenTutorial: false })}
+              className="w-full flex items-center justify-center gap-3 px-8 py-5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[2rem] font-black uppercase tracking-[0.2em] transition-all border-4 border-indigo-500 text-xs shadow-lg shadow-indigo-500/20"
+            >
+              <HelpCircle size={20} strokeWidth={3} />
+              Replay Protocol Induction
+            </button>
+            <button 
+              onClick={signOut}
+              className="w-full flex items-center justify-center gap-3 px-8 py-5 bg-slate-800 hover:bg-rose-600 text-slate-500 hover:text-white rounded-[2rem] font-black uppercase tracking-[0.2em] transition-all border-4 border-slate-700 text-xs"
+            >
+              <LogOut size={20} strokeWidth={3} />
+              Halt Simulation
+            </button>
+          </div>
         </section>
       </div>
     </div>

@@ -31,15 +31,24 @@ service cloud.firestore {
       return request.auth.token.email_verified == true;
     }
 
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'mearsbokaba3@gmail.com' && request.auth.token.email_verified == true
+      );
+    }
+
     // Phase 4: Validation Blueprints
     function isValidUser(data) {
-      return data.keys().hasAll(['userId', 'name', 'avatar', 'level', 'coins', 'inventory', 'createdAt', 'updatedAt']) &&
+      return data.keys().hasAll(['userId', 'name', 'avatar', 'level', 'coins', 'inventory', 'achievements', 'completedTrades', 'hasSeenTutorial', 'createdAt', 'updatedAt']) &&
              data.userId == request.auth.uid &&
              data.name is string && data.name.size() <= 50 &&
              data.avatar is string &&
              data.level is int && data.level >= 1 &&
              data.coins is int && data.coins >= 0 &&
-             data.inventory is list && data.inventory.size() <= 100;
+             data.inventory is list && data.inventory.size() <= 100 &&
+             data.achievements is list &&
+             data.completedTrades is int &&
+             data.hasSeenTutorial is bool;
     }
 
     function isValidTrade(data) {
@@ -62,31 +71,33 @@ service cloud.firestore {
       allow list: if isSignedIn(); // For trading discovery, we allow listing (could be narrowed)
       
       allow create: if isOwner(userId) && 
+                       isVerified() &&
                        isValidUser(incoming()) && 
                        incoming().createdAt == request.time &&
                        incoming().updatedAt == request.time;
       
       allow update: if isOwner(userId) && 
+                       isVerified() &&
                        isValidUser(incoming()) && 
                        incoming().updatedAt == request.time &&
-                       incoming().createdAt == existing().createdAt && (
-        // Action: Update Profile (name, avatar)
-        (incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'updatedAt'])) ||
-        // Action: Transaction (coins, inventory)
-        (incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'inventory', 'updatedAt']))
-      );
+                       incoming().createdAt == existing().createdAt && 
+                       incoming().level == existing().level &&
+                       incoming().userId == existing().userId &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'coins', 'inventory', 'achievements', 'completedTrades', 'hasSeenTutorial', 'updatedAt'])
+                       );
     }
 
     // 2. Items Collection (System items)
     match /items/{itemId} {
       allow read: if isSignedIn();
-      allow write: if false; // System only
+      allow write: if isAdmin();
     }
 
     // 3. Market Collection
     match /market/{itemId} {
       allow read: if isSignedIn();
-      allow write: if false; // System managed (in real prod, you'd use a Cloud Function or Admin key)
+      allow write: if isAdmin(); 
     }
 
     // 4. Trades Collection
@@ -94,9 +105,9 @@ service cloud.firestore {
       allow read: if isSignedIn() && (isOwner(existing().senderId) || isOwner(existing().receiverId));
       allow list: if isSignedIn() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
       
-      allow create: if isSignedIn() && isValidTrade(incoming());
+      allow create: if isVerified() && isValidTrade(incoming());
       
-      allow update: if isSignedIn() && (
+      allow update: if isVerified() && (
         // Receiver can Accept or Reject
         (isOwner(existing().receiverId) && 
          existing().status == 'pending' &&
@@ -113,13 +124,13 @@ service cloud.firestore {
     // 5. Events Collection
     match /events/{eventId} {
       allow read: if isSignedIn();
-      allow write: if false; // Server-side only
+      allow write: if isAdmin();
     }
 
     // 6. Global World State
     match /world_state/{id} {
       allow read: if isSignedIn();
-      allow write: if false; // Server-side only
+      allow write: if isAdmin();
     }
   }
 }

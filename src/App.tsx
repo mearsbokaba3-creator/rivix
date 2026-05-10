@@ -7,6 +7,7 @@ import { TradeRoom } from './components/TradeRoom';
 import { Inventory } from './components/Inventory';
 import { Profile } from './components/Profile';
 import { WorldNews } from './components/WorldNews';
+import { Onboarding } from './components/Onboarding';
 import { motion, AnimatePresence } from 'motion/react';
 import { Shield, Users } from 'lucide-react';
 
@@ -73,6 +74,7 @@ function GameContent() {
 
   return (
     <Layout currentScreen={screen} onNavigate={setScreen}>
+      <Onboarding />
       <AnimatePresence mode="wait">
         <motion.div
           key={screen}

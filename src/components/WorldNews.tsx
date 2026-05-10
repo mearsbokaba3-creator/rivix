@@ -4,6 +4,21 @@ import { Newspaper, Zap, TrendingUp, Sparkles, MessageSquare } from 'lucide-reac
 import { motion } from 'motion/react';
 import { cn } from '../lib/utils';
 
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, x: -20 },
+  show: { opacity: 1, x: 0 }
+};
+
 export const WorldNews: React.FC = () => {
   const { recentEvents, worldState } = useGame();
 
@@ -21,8 +36,9 @@ export const WorldNews: React.FC = () => {
 
       {/* Hero Insight */}
       <motion.div 
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ type: "spring", damping: 12 }}
         className="bg-slate-900 border-4 border-slate-800 rounded-[3rem] p-10 shadow-[8px_8px_0px_0px_#1E1B4B] relative overflow-hidden"
       >
         <div className="relative z-10 space-y-8">
@@ -60,16 +76,20 @@ export const WorldNews: React.FC = () => {
           Event Horizon Timeline
           <div className="h-px bg-slate-200 flex-1" />
         </h4>
-        <div className="space-y-8 relative">
+        <motion.div 
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="space-y-8 relative"
+        >
           {/* Timeline Line */}
           <div className="absolute left-[2.25rem] top-0 bottom-0 w-1 bg-slate-100 rounded-full" />
           
-          {recentEvents.map((event, idx) => (
+          {recentEvents.map((event) => (
             <motion.div 
+              variants={itemVariants}
+              whileHover={{ x: 5 }}
               key={event.eventId}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: idx * 0.1 }}
               className="flex gap-8 group relative"
             >
               <div className="relative z-10">
@@ -116,7 +136,7 @@ export const WorldNews: React.FC = () => {
               </div>
             </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
     </div>
   );

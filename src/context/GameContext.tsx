@@ -18,7 +18,7 @@ import {
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { auth, db, OperationType, handleFirestoreError } from '../lib/firebase';
 import { User, MarketItem, Trade, WorldEvent, WorldState } from '../types';
-import { INITIAL_ITEMS } from '../constants';
+import { ACHIEVEMENTS, INITIAL_ITEMS } from '../constants';
 import { generateWorldEvent, generateMarketUpdates } from '../lib/gemini';
 
 interface GameContextType {
@@ -77,6 +77,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       level: 1,
       coins: 1000,
       inventory: [],
+      achievements: [],
+      completedTrades: 0,
+      hasSeenTutorial: false,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -215,12 +218,69 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await auth.signOut();
   };
 
+  const calculateAchievementUpdates = (user: User, data: Partial<User>) => {
+    const updatedUser = { ...user, ...data };
+    const newAchievements = [...(updatedUser.achievements || [])];
+    let coinsBonus = 0;
+    
+    ACHIEVEMENTS.forEach(ach => {
+      if (newAchievements.some(a => a.achievementId === ach.id)) return;
+      
+      let unlocked = false;
+      if (ach.id === 'diamond_hands' && updatedUser.inventory.some(i => i.itemId === 'diamond' && i.quantity >= 1)) {
+        unlocked = true;
+      } else if (ach.id === 'market_tycoon' && updatedUser.coins >= 10000) {
+        unlocked = true;
+      } else if (ach.id === 'apple_best_friend' && updatedUser.inventory.some(i => i.itemId === 'apple' && i.quantity >= 50)) {
+        unlocked = true;
+      } else if (ach.id === 'ancient_archaeologist' && updatedUser.inventory.some(i => i.itemId === 'artifact' && i.quantity >= 3)) {
+        unlocked = true;
+      } else if (ach.id === 'master_negotiator' && updatedUser.completedTrades >= 10) {
+        unlocked = true;
+      }
+      
+      if (unlocked) {
+        newAchievements.push({ achievementId: ach.id, unlockedAt: Date.now() });
+        if (ach.rewardType === 'coins') {
+          coinsBonus += ach.rewardValue as number;
+        }
+      }
+    });
+
+    return {
+      achievements: newAchievements,
+      coins: (data.coins !== undefined ? data.coins : updatedUser.coins) + coinsBonus,
+    };
+  };
+
   const updateUser = async (data: Partial<User>) => {
-    if (!fbUser) return;
-    await updateDoc(doc(db, 'users', fbUser.uid), { 
+    if (!fbUser || !currentUser) return;
+    const updates = calculateAchievementUpdates(currentUser, data);
+    
+    const finalUpdate: any = { 
       ...data, 
       updatedAt: serverTimestamp() 
-    });
+    };
+
+    // Ensure we satisfy the rules if the existing user is missing these fields
+    if (currentUser.achievements === undefined) {
+      finalUpdate.achievements = updates.achievements;
+    }
+    if (currentUser.completedTrades === undefined) {
+      finalUpdate.completedTrades = 0;
+    }
+
+    // Only include achievements if they actually changed (size or content)
+    if (finalUpdate.achievements === undefined && JSON.stringify(updates.achievements) !== JSON.stringify(currentUser.achievements)) {
+      finalUpdate.achievements = updates.achievements;
+    }
+
+    // Only include coins if they actually changed
+    if (finalUpdate.coins === undefined && updates.coins !== currentUser.coins) {
+      finalUpdate.coins = updates.coins;
+    }
+
+    await updateDoc(doc(db, 'users', fbUser.uid), finalUpdate);
   };
 
   const buyItem = async (itemId: string, quantity: number) => {
@@ -306,16 +366,30 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const updatedSenderInventory = processInventory(sender.inventory, trade.requestedItems, trade.offeredItems);
       const updatedReceiverInventory = processInventory(currentUser.inventory, trade.offeredItems, trade.requestedItems);
 
-      batch.update(senderRef, {
+      const senderUpdate = {
         coins: sender.coins - trade.offeredCoins + trade.requestedCoins,
         inventory: updatedSenderInventory,
-        updatedAt: Date.now()
+        completedTrades: (sender.completedTrades || 0) + 1,
+      };
+      const senderAchUpdates = calculateAchievementUpdates(sender, senderUpdate);
+
+      const receiverUpdate = {
+        coins: currentUser.coins - trade.requestedCoins + trade.offeredCoins,
+        inventory: updatedReceiverInventory,
+        completedTrades: (currentUser.completedTrades || 0) + 1,
+      };
+      const receiverAchUpdates = calculateAchievementUpdates(currentUser, receiverUpdate);
+
+      batch.update(senderRef, {
+        ...senderUpdate,
+        ...senderAchUpdates,
+        updatedAt: serverTimestamp()
       });
 
       batch.update(receiverRef, {
-        coins: currentUser.coins - trade.requestedCoins + trade.offeredCoins,
-        inventory: updatedReceiverInventory,
-        updatedAt: Date.now()
+        ...receiverUpdate,
+        ...receiverAchUpdates,
+        updatedAt: serverTimestamp()
       });
 
       batch.update(tradeRef, { status: 'accepted' });

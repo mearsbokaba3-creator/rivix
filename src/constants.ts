@@ -1,4 +1,52 @@
-import { Item, Rarity } from "./types";
+import { Achievement, Item, Rarity } from "./types";
+
+export const ACHIEVEMENTS: Achievement[] = [
+  {
+    id: 'diamond_hands',
+    title: 'Diamond Hands',
+    criteria: 'Hold at least 1 Star Diamond',
+    description: 'Acquire a legendary Star Diamond.',
+    icon: '💎',
+    rewardType: 'coins',
+    rewardValue: 1000
+  },
+  {
+    id: 'market_tycoon',
+    title: 'Market Tycoon',
+    criteria: 'Reach 10,000 Coins',
+    description: 'Amass a significant fortune through savvy trading.',
+    icon: '🎩',
+    rewardType: 'badge',
+    rewardValue: 'Rich Kid'
+  },
+  {
+    id: 'apple_best_friend',
+    title: "Nature's Best Friend",
+    criteria: 'Collect 50 Red Apples',
+    description: 'Become the primary supplier of fresh fruit.',
+    icon: '🍎',
+    rewardType: 'coins',
+    rewardValue: 250
+  },
+  {
+    id: 'master_negotiator',
+    title: 'Master Negotiator',
+    criteria: 'Complete 10 successful trades',
+    description: 'Successfully trade items and coins with your peers.',
+    icon: '🤝',
+    rewardType: 'badge',
+    rewardValue: 'Trusted Trader'
+  },
+  {
+    id: 'ancient_archaeologist',
+    title: 'Ancient Archaeologist',
+    criteria: 'Hold 3 Ancient Cogs',
+    description: 'Uncover multiple artifacts from a forgotten age.',
+    icon: '⚙️',
+    rewardType: 'cosmetic',
+    rewardValue: 'Golden Aura'
+  }
+];
 
 export const INITIAL_ITEMS: Item[] = [
   { itemId: 'wood', name: 'Oak Wood', basePrice: 10, rarity: 'Common', category: 'Materials', icon: '🪵' },

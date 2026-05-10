@@ -2,8 +2,23 @@ import React, { useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { Search, TrendingUp, TrendingDown, Minus, Plus, ShoppingCart, ShoppingBag } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn, formatCurrency, getRarityColor } from '../lib/utils';
+import { cn, formatCurrency, getRarityStyles } from '../lib/utils';
 import { MarketItem } from '../types';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  show: { opacity: 1, y: 0 }
+};
 
 export const Market: React.FC = () => {
   const { market, buyItem, sellItem, currentUser } = useGame();
@@ -62,53 +77,72 @@ export const Market: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredMarket.map((item) => (
-          <motion.div
-            layoutId={item.itemId}
-            key={item.itemId}
-            onClick={() => {
-              setSelectedItem(item);
-              setQuantity(1);
-              setTradingMode('buy');
-              setMessage(null);
-            }}
-            className="bg-white p-6 rounded-[2.5rem] border-4 border-slate-100 neo-shadow hover:border-indigo-400 hover:-translate-y-1 transition-all cursor-pointer group flex flex-col gap-4"
-          >
-            <div className="flex justify-between items-start">
-              <div className="bg-slate-50 w-16 h-16 rounded-[1.5rem] border-2 border-slate-100 flex items-center justify-center text-3xl group-hover:bg-indigo-50 transition-colors shadow-inner">
-                🎁
-              </div>
-              <div className="flex flex-col items-end gap-2">
-                <div className={cn("flex items-center gap-1 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border-2", getRarityColor(item.rarity))}>
-                  {item.rarity}
+      <motion.div 
+        variants={containerVariants}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+      >
+        {filteredMarket.map((item) => {
+          const styles = getRarityStyles(item.rarity);
+          return (
+            <motion.div
+              variants={itemVariants}
+              whileHover={{ y: -5, scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              layoutId={item.itemId}
+              key={item.itemId}
+              onClick={() => {
+                setSelectedItem(item);
+                setQuantity(1);
+                setTradingMode('buy');
+                setMessage(null);
+              }}
+              className={cn(
+                "bg-white p-6 rounded-[2.5rem] border-4 neo-shadow hover:-translate-y-1 transition-all cursor-pointer group flex flex-col gap-4 overflow-hidden relative",
+                styles.border,
+                styles.glow
+              )}
+            >
+              <div className="flex justify-between items-start relative z-10">
+                <div className={cn("w-16 h-16 rounded-[1.5rem] border-2 flex items-center justify-center text-3xl transition-colors shadow-inner relative overflow-hidden", styles.bg, styles.border)}>
+                  <div className="absolute inset-0 opacity-10 blur-lg bg-current" />
+                  <span className="relative z-10">{item.icon || '🎁'}</span>
                 </div>
-                <div className={cn(
-                  "flex items-center gap-1 text-[10px] font-black tracking-widest",
-                  item.priceTrend === 'up' ? "text-emerald-500" : item.priceTrend === 'down' ? "text-rose-500" : "text-slate-400"
-                )}>
-                  {item.priceTrend === 'up' && <TrendingUp size={14} strokeWidth={3} />}
-                  {item.priceTrend === 'down' && <TrendingDown size={14} strokeWidth={3} />}
-                  {item.priceTrend === 'stable' && <Minus size={14} strokeWidth={3} />}
-                  {item.priceTrend.toUpperCase()}
+                <div className="flex flex-col items-end gap-2">
+                  <div className={cn("flex items-center gap-1 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border-2", styles.badge)}>
+                    {item.rarity}
+                  </div>
+                  <div className={cn(
+                    "flex items-center gap-1 text-[10px] font-black tracking-widest",
+                    item.priceTrend === 'up' ? "text-emerald-500" : item.priceTrend === 'down' ? "text-rose-500" : "text-slate-400"
+                  )}>
+                    {item.priceTrend === 'up' && <TrendingUp size={14} strokeWidth={3} />}
+                    {item.priceTrend === 'down' && <TrendingDown size={14} strokeWidth={3} />}
+                    {item.priceTrend === 'stable' && <Minus size={14} strokeWidth={3} />}
+                    {item.priceTrend.toUpperCase()}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div>
-              <h3 className="font-black text-lg text-slate-900 group-hover:text-indigo-600 transition-colors uppercase tracking-tight">{item.name}</h3>
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{item.category}</p>
-            </div>
+              <div className="relative z-10">
+                <h3 className="font-black text-lg text-slate-900 group-hover:text-indigo-600 transition-colors uppercase tracking-tight">{item.name}</h3>
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{item.category}</p>
+              </div>
 
-            <div className="mt-auto pt-4 border-t-2 border-slate-50 flex justify-between items-center">
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Price</span>
-              <span className="text-xl font-black text-slate-900 tabular-nums">
-                {item.currentPrice.toLocaleString()} <span className="text-xs text-slate-400">C</span>
-              </span>
-            </div>
-          </motion.div>
-        ))}
-      </div>
+              <div className="mt-auto pt-4 border-t-2 border-slate-50 flex justify-between items-center relative z-10">
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Price</span>
+                <span className="text-xl font-black text-slate-900 tabular-nums">
+                  {item.currentPrice.toLocaleString()} <span className="text-xs text-slate-400">C</span>
+                </span>
+              </div>
+              
+              {/* Background accent */}
+              <div className={cn("absolute -bottom-12 -right-12 w-32 h-32 blur-3xl opacity-10 rounded-full", styles.bg)} />
+            </motion.div>
+          );
+        })}
+      </motion.div>
 
       <AnimatePresence>
         {selectedItem && (
@@ -120,25 +154,32 @@ export const Market: React.FC = () => {
           >
             <motion.div 
               layoutId={selectedItem.itemId}
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
               className="bg-white w-full max-w-lg rounded-[3rem] border-8 border-slate-100 shadow-2xl overflow-hidden"
             >
               <div className="bg-indigo-600 p-10 text-white relative">
                 <button 
                   onClick={() => setSelectedItem(null)}
-                  className="absolute top-8 right-8 w-10 h-10 flex items-center justify-center bg-white/20 hover:bg-white/40 rounded-full transition-all text-xl font-bold"
+                  className="absolute top-8 right-8 w-10 h-10 flex items-center justify-center bg-white/20 hover:bg-white/40 rounded-full transition-all text-xl font-bold z-10"
                 >
                   ×
                 </button>
-                <div className="w-20 h-20 bg-white/20 rounded-[2rem] flex items-center justify-center text-5xl mb-6 shadow-inner">🎁</div>
-                <h3 className="text-4xl font-black font-rounded tracking-tight uppercase">{selectedItem.name}</h3>
-                <div className="flex gap-3 mt-4">
-                  <span className={cn("text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-full border-2 border-white/20", getRarityColor(selectedItem.rarity))}>
+                <div className="w-20 h-20 bg-white/20 rounded-[2rem] flex items-center justify-center text-5xl mb-6 shadow-inner relative z-10">
+                  {selectedItem.icon || '🎁'}
+                </div>
+                <h3 className="text-4xl font-black font-rounded tracking-tight uppercase relative z-10">{selectedItem.name}</h3>
+                <div className="flex gap-3 mt-4 relative z-10">
+                  <span className={cn("text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-full border-2", getRarityStyles(selectedItem.rarity).badge)}>
                     {selectedItem.rarity}
                   </span>
                   <span className="text-[10px] font-black uppercase tracking-widest bg-indigo-700/50 px-4 py-1.5 rounded-full text-indigo-100">
                     OWNED: {currentOwned}
                   </span>
                 </div>
+                {/* Background accent */}
+                <div className={cn("absolute inset-0 opacity-20 blur-3xl", getRarityStyles(selectedItem.rarity).bg)} />
               </div>
 
               <div className="p-10 space-y-8">

@@ -61,14 +61,23 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentScreen, onNavig
                 key={item.id}
                 onClick={() => onNavigate(item.id)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-4 py-3 rounded-xl font-black uppercase tracking-wider text-xs transition-all",
+                  "w-full flex items-center gap-3 px-4 py-3 rounded-xl font-black uppercase tracking-wider text-xs transition-all relative",
                   currentScreen === item.id 
-                    ? "bg-indigo-600 text-white shadow-[4px_4px_0px_0px_#312E81]" 
+                    ? "text-white" 
                     : "text-slate-500 hover:bg-slate-50 border-2 border-transparent hover:border-slate-100"
                 )}
               >
-                <item.icon size={18} strokeWidth={3} />
-                {item.label}
+                {currentScreen === item.id && (
+                  <motion.div 
+                    layoutId="activeNav"
+                    className="absolute inset-0 bg-indigo-600 rounded-xl shadow-[4px_4px_0px_0px_#312E81] z-0"
+                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-3">
+                  <item.icon size={18} strokeWidth={3} />
+                  {item.label}
+                </span>
               </button>
             ))}
           </nav>

@@ -8,6 +8,11 @@ export interface InventoryItem {
   quantity: number;
 }
 
+export interface UserAchievement {
+  achievementId: string;
+  unlockedAt: number;
+}
+
 export interface User {
   userId: string;
   name: string;
@@ -15,8 +20,21 @@ export interface User {
   level: number;
   coins: number;
   inventory: InventoryItem[];
+  achievements: UserAchievement[];
+  completedTrades: number;
+  hasSeenTutorial?: boolean;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+  criteria: string;
+  icon: string;
+  rewardType: 'coins' | 'cosmetic' | 'badge';
+  rewardValue: number | string;
 }
 
 export interface Item {

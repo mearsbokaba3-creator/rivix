@@ -2,7 +2,22 @@ import React from 'react';
 import { useGame } from '../context/GameContext';
 import { motion } from 'motion/react';
 import { TrendingUp, ArrowRight, Star, ShieldCheck } from 'lucide-react';
-import { cn, formatCurrency, getRarityColor } from '../lib/utils';
+import { cn, formatCurrency, getRarityStyles } from '../lib/utils';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, x: -20 },
+  show: { opacity: 1, x: 0 }
+};
 
 export const Home: React.FC<{ onNavigate: (s: any) => void }> = ({ onNavigate }) => {
   const { currentUser, worldState, market, recentEvents } = useGame();
@@ -41,7 +56,12 @@ export const Home: React.FC<{ onNavigate: (s: any) => void }> = ({ onNavigate })
         </div>
       </motion.section>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+      <motion.div 
+        variants={containerVariants}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 md:grid-cols-12 gap-8"
+      >
         {/* Left Stats Section */}
         <div className="md:col-span-4 flex flex-col gap-6">
           <div className="bg-white rounded-[2rem] p-6 border-4 border-slate-200 neo-shadow flex-1">
@@ -55,26 +75,26 @@ export const Home: React.FC<{ onNavigate: (s: any) => void }> = ({ onNavigate })
                 { label: 'Net Worth', value: currentUser?.coins.toLocaleString(), suffix: 'Coins', color: 'text-emerald-600' },
                 { label: 'World XP', value: '4,200', suffix: 'Pts' }
               ].map((stat, i) => (
-                <div key={i} className="p-4 bg-slate-50 rounded-2xl border-2 border-slate-100 shadow-inner">
+                <motion.div variants={itemVariants} key={i} className="p-4 bg-slate-50 rounded-2xl border-2 border-slate-100 shadow-inner">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">{stat.label}</p>
                   <p className={cn("text-2xl font-black tabular-nums leading-none", stat.color || "text-slate-900")}>
                     {stat.value} <span className="text-xs font-bold text-slate-400 tracking-normal">{stat.suffix}</span>
                   </p>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>
           
-          <div className="bg-amber-50 rounded-3xl p-6 border-4 border-amber-200">
+          <motion.div variants={itemVariants} className="bg-amber-50 rounded-3xl p-6 border-4 border-amber-200">
             <h3 className="text-xs font-black text-amber-600 uppercase tracking-widest mb-2">💡 Market Pro-Tip</h3>
             <p className="text-xs font-bold text-amber-900 leading-relaxed">
               Buy low and sell high! Prices drop when supply is high. Keep an eye on the news feed for upcoming Booms!
             </p>
-          </div>
+          </motion.div>
         </div>
 
         {/* Market Highs Section */}
-        <div className="md:col-span-8 bg-white rounded-[2.5rem] p-8 border-4 border-slate-200 neo-shadow">
+        <motion.div variants={itemVariants} className="md:col-span-8 bg-white rounded-[2.5rem] p-8 border-4 border-slate-200 neo-shadow">
           <div className="flex justify-between items-center mb-8">
             <h3 className="text-lg font-black text-slate-900 flex items-center gap-3 uppercase tracking-tight">
               <div className="p-2 bg-rose-100 rounded-xl text-rose-500">
@@ -87,30 +107,41 @@ export const Home: React.FC<{ onNavigate: (s: any) => void }> = ({ onNavigate })
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {topItems.map((item) => (
-              <div key={item.itemId} className="p-5 bg-slate-50 rounded-[2rem] border-2 border-slate-100 flex items-center justify-between group cursor-pointer hover:border-indigo-300 hover:bg-white transition-all shadow-sm hover:shadow-md">
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 bg-white rounded-2xl border-2 border-slate-200 flex items-center justify-center text-3xl group-hover:bg-indigo-50 transition-colors">
-                    🎁
+            {topItems.map((item) => {
+              const styles = getRarityStyles(item.rarity);
+              return (
+                <motion.div 
+                  whileHover={{ scale: 1.02 }}
+                  key={item.itemId} 
+                  className={cn(
+                    "p-5 bg-slate-50 rounded-[2rem] border-2 flex items-center justify-between group cursor-pointer transition-all shadow-sm hover:shadow-md overflow-hidden relative",
+                    styles.border
+                  )}
+                >
+                  <div className="flex items-center gap-4 relative z-10">
+                    <div className={cn("w-14 h-14 rounded-2xl border-2 flex items-center justify-center text-3xl transition-colors shadow-inner overflow-hidden", styles.bg, styles.border)}>
+                      <div className="absolute inset-0 opacity-10 blur-lg bg-current" />
+                      <span className="relative z-10">{item.icon || '🎁'}</span>
+                    </div>
+                    <div>
+                      <span className="text-sm font-black text-slate-900 block">{item.name}</span>
+                      <span className={cn("text-[8px] font-black uppercase px-2 py-0.5 rounded-md inline-block mt-1", styles.badge)}>
+                        {item.rarity}
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-sm font-black text-slate-900 block">{item.name}</span>
-                    <span className={cn("text-[8px] font-black uppercase px-2 py-0.5 rounded-md inline-block mt-1", getRarityColor(item.rarity))}>
-                      {item.rarity}
+                  <div className="text-right relative z-10">
+                    <span className="text-lg font-black text-emerald-600 tabular-nums block">
+                      {item.currentPrice.toLocaleString()}C
                     </span>
+                    <span className="text-[10px] font-black text-slate-400 uppercase">Valuation</span>
                   </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-lg font-black text-emerald-600 tabular-nums block">
-                    {item.currentPrice.toLocaleString()}C
-                  </span>
-                  <span className="text-[10px] font-black text-slate-400 uppercase">Valuation</span>
-                </div>
-              </div>
-            ))}
+                </motion.div>
+              );
+            })}
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
     </div>
   );
 };
